@@ -5,6 +5,7 @@ const { makeFiles, readArca, writeSafe } = require("./files.cjs");
 const { parse, makeMoving, answer } = require("./moving.cjs");
 const link = require("../eff1gy/electron/link.cjs");
 const { answerInstalls } = require("../eff1gy/electron/install.cjs");
+const { makeUpdates } = require("../eff1gy/electron/updates.cjs");
 const { findSaves } = require("../eff1gy/electron/emulators.cjs");
 
 const DEV = process.argv.includes("--dev");
@@ -82,30 +83,7 @@ ipcMain.handle("app:restart", () => {
   app.quit();
 });
 
-let updater = null;
-let ready = null;
-function setupUpdater() {
-  if (!app.isPackaged) return;
-  try {
-    updater = require("electron-updater").autoUpdater;
-  } catch {
-    return;
-  }
-  updater.autoDownload = process.platform !== "darwin";
-  updater.autoInstallOnAppQuit = true;
-  updater.on("update-available", (i) => process.platform === "darwin" && win?.webContents.send("update", { version: i.version, mac: true }));
-  updater.on("update-downloaded", (i) => {
-    ready = i.version;
-    win?.webContents.send("update", { version: i.version });
-  });
-  updater.on("error", () => {});
-  const check = () => updater.checkForUpdates().catch(() => {});
-  check();
-  setInterval(check, 4 * 60 * 60 * 1000);
-}
-ipcMain.handle("update:install", () => {
-  if (ready && updater) updater.quitAndInstall(true, true);
-});
+const updates = makeUpdates({ app, ipcMain, shell, send: (channel, value) => win && !win.isDestroyed() && win.webContents.send(channel, value), macDownload: "https://github.com/graypfroot/eff1gy-samle/releases/latest/download/Samle-mac.dmg" });
 
 function open() {
   win = new BrowserWindow({
@@ -143,7 +121,7 @@ if (!app.requestSingleInstanceLock()) {
       return data ? answer(data, req.headers.get("range")) : new Response(null, { status: 404 });
     });
     open();
-    setupUpdater();
+    updates.start();
   });
 }
 app.on("window-all-closed", () => app.quit());

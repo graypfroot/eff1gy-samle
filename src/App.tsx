@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isStill, readingTime, useAccess, useStill, useZoomKeys } from "../eff1gy/src/access";
 import { AccessDialog } from "../eff1gy/src/components/Access";
+import { AppAbout } from "../eff1gy/src/components/Updates";
+import type { UpdateStatus } from "../eff1gy/src/desktop";
+import logo from "../assets/logo.png";
 import { ConsoleSaves } from "../eff1gy/src/components/ConsoleSaves";
 import { Dialog } from "../eff1gy/src/components/Dialog";
 import { EmuSaves } from "../eff1gy/src/components/EmuSaves";
@@ -62,7 +65,10 @@ export function App() {
   const [missing, setMissing] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<Toast | null>(null);
-  const [update, setUpdate] = useState<{ version: string; mac?: boolean } | null>(null);
+  const [update, setUpdate] = useState<UpdateStatus | null>(null);
+  const [hideUpdate, setHideUpdate] = useState(false);
+  const [about, setAbout] = useState(false);
+  const [version, setVersion] = useState("");
   const [busy, setBusy] = useState(false);
   const still = useStill();
   useAccess();
@@ -113,6 +119,8 @@ export function App() {
     const focus = () => void look();
     window.addEventListener("focus", focus);
     host.onUpdate(setUpdate);
+    void host.updateState().then(setUpdate);
+    void host.version().then(setVersion);
     return () => window.removeEventListener("focus", focus);
   }, [look]);
 
@@ -370,6 +378,7 @@ export function App() {
           <button title="Friends" aria-label={shown?.waiting.length ? `Friends, ${shown.waiting.length} want to be friends` : "Friends"} onClick={() => setOpen("friends")}>
             <Icon name="user" size={17} />{!!shown?.waiting.length && <i className="sm-dot" aria-hidden>{shown.waiting.length}</i>}
           </button>
+          <button title="About" aria-label="About" onClick={() => setAbout(true)}><Info /></button>
           <button title="Accessibility" aria-label="Accessibility" onClick={() => setOpen("access")}><Person /></button>
         </div>
       </header>
@@ -444,12 +453,18 @@ export function App() {
       {open === "friends" && <Friends view={shown} hasKey={!!key} busy={friendBusy} mineHave={new Set(owned.keys())} playing={playing} act={act} api={friendTools} compare={(p: Profile) => { const d = readDex(p.dex); setVs(p.code); setOpen(null); setMissing(true); const first = everyone.find((n) => !count(n) && d.has.has(n)); if (first) setPicked(first); }} onClose={() => setOpen(null)} />}
       {moving.box}
       {open === "access" && <AccessDialog onClose={() => setOpen(null)} />}
-      {update && (
+      {update && (update.state === "ready" || update.state === "available") && !hideUpdate && (
         <div className="sm-update" role="status">
-          <span>{update.version} is {update.mac ? "out" : "ready"}</span>
-          {update.mac ? <a className="btn sm" href="https://github.com/graypfroot/eff1gy-samle/releases/latest" target="_blank" rel="noreferrer">Get it</a> : <button className="btn sm primary" onClick={() => void host.installUpdate()}>Restart</button>}
-          <button className="btn ghost icon sm" aria-label="Later" onClick={() => setUpdate(null)}><Icon name="x" size={13} /></button>
+          <span>{update.version} is {update.state === "available" ? "out" : "ready"}</span>
+          <button className="btn sm primary" onClick={() => void host.installUpdate()}>{update.state === "available" ? "Get it" : "Restart"}</button>
+          <button className="btn ghost icon sm" aria-label="Later" onClick={() => setHideUpdate(true)}><Icon name="x" size={13} /></button>
         </div>
+      )}
+      {about && (
+        <AppAbout name="Eff1gy Samle" logo={logo} version={version} status={update} repo="eff1gy-samle" onClose={() => setAbout(false)}
+          onCheck={() => void host.checkUpdates().then(setUpdate)} onInstall={() => void host.installUpdate()}>
+          <p>Your whole living dex. Bob's Burgers is © Fox.</p>
+        </AppAbout>
       )}
       <Toasts list={toast ? [toast] : []} onDrop={() => setToast(null)} />
     </div>
@@ -457,6 +472,7 @@ export function App() {
 }
 
 const svg = (d: React.ReactNode) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
+const Info = () => svg(<><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.8v.2" /></>);
 const Down = () => svg(<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14" />);
 const Cart = () => svg(<><path d="M5 3.5h14v15l-2 2H7l-2-2z" /><path d="M8.5 7.5h7v5.5h-7zM9.5 17h5" /></>);
 const Ghost = () => svg(<><path d="M5 20V11a7 7 0 0114 0v9l-2.3-1.8L14.3 20 12 18.2 9.7 20l-2.4-1.8z" /><path d="M9.5 11v.1M14.5 11v.1" /></>);

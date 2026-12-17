@@ -1,3 +1,4 @@
+import type { UpdateStatus } from "../eff1gy/src/desktop";
 import type { LinkTarget } from "../eff1gy/src/components/ConsoleSaves";
 import { desktop } from "../eff1gy/src/desktop";
 import { links } from "../eff1gy/src/lib/link";
@@ -17,8 +18,11 @@ interface Bridge {
     onStep(fn: (part: number) => void): () => void;
   };
   restart(): Promise<void>;
-  onUpdate(fn: (info: { version: string; mac?: boolean }) => void): void;
+  onUpdate(fn: (s: UpdateStatus) => void): void;
   installUpdate(): Promise<void>;
+  checkUpdates(): Promise<UpdateStatus>;
+  updateState(): Promise<UpdateStatus>;
+  version(): Promise<string>;
 }
 
 const bridge = (window as unknown as { samle?: Bridge }).samle;
@@ -49,6 +53,9 @@ export const host = {
   linkGet: (t: LinkTarget) => links.get(t),
   moving: bridge?.moving,
   restart: () => bridge?.restart(),
-  onUpdate: (fn: (info: { version: string; mac?: boolean }) => void) => bridge?.onUpdate(fn),
+  onUpdate: (fn: (s: UpdateStatus) => void) => bridge?.onUpdate(fn),
+  checkUpdates: async (): Promise<UpdateStatus> => (bridge ? bridge.checkUpdates() : { state: "unavailable" }),
+  updateState: async (): Promise<UpdateStatus> => (bridge ? bridge.updateState() : { state: "unavailable" }),
+  version: async () => (bridge ? bridge.version() : ""),
   installUpdate: () => bridge?.installUpdate(),
 };

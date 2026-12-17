@@ -15,7 +15,7 @@ point it at all your saves and it shows you your whole living dex in one place. 
 | ubuntu, debian, mint, pop!_os | [Samle-ubuntu.deb](https://github.com/graypfroot/eff1gy-samle/releases/latest/download/Samle-ubuntu.deb) |
 | any other linux | [Samle-linux.AppImage](https://github.com/graypfroot/eff1gy-samle/releases/latest/download/Samle-linux.AppImage) |
 
-windows and linux update themselves, samle shows a restart button when a new one's ready. mac just tells you there's a new version and links you here. the mac app isn't signed by apple, so the first time, right-click it and pick open.
+windows and linux update themselves, samle shows a restart button when a new one's ready. mac just tells you there's a new version and links you here. to check right now, it's in the little i in the top right. the mac app isn't signed by apple, so the first time, right-click it and pick open.
 
 > **Not for competitive play.** Eff1gy does not approve of cheating in competitive games. Do not use genned pokemon in competitive play.
 
