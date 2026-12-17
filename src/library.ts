@@ -1,6 +1,6 @@
 import type { LinkTarget } from "../eff1gy/src/components/ConsoleSaves";
 import { readArca, readBytes, type Read } from "./collect";
-import { LAST } from "./dex";
+import { cleanKey, type View } from "./friends";
 import { host, type Opened } from "./host";
 
 export interface Entry {
@@ -14,10 +14,9 @@ export interface Entry {
   seen: string;
   gone?: boolean;
 }
-export interface Pal { name: string; code: string }
-export interface Library { v: 1; entries: Entry[]; pals: Pal[]; noArca?: boolean; askedMoving?: boolean }
+export interface Library { v: 1; entries: Entry[]; noArca?: boolean; askedMoving?: boolean; profile?: { key: string; cache?: View } }
 
-export const empty = (): Library => ({ v: 1, entries: [], pals: [] });
+export const empty = (): Library => ({ v: 1, entries: [] });
 
 export function parse(text: string | null): Library {
   if (!text) return empty();
@@ -27,7 +26,7 @@ export function parse(text: string | null): Library {
     return {
       v: 1,
       entries: raw.entries.filter((e) => e && typeof e.key === "string" && ["file", "link", "arca"].includes(e.kind) && Array.isArray(e.read?.held)),
-      pals: (Array.isArray(raw.pals) ? raw.pals : []).filter((p) => typeof p?.name === "string" && !!fromCode(p.code)),
+      ...(raw.profile && cleanKey(String(raw.profile.key)) ? { profile: { key: cleanKey(String(raw.profile.key))!, ...(raw.profile.cache?.me ? { cache: raw.profile.cache } : {}) } } : {}),
       ...(raw.noArca ? { noArca: true } : {}),
       ...(raw.askedMoving ? { askedMoving: true } : {}),
     };
@@ -78,33 +77,4 @@ export async function refresh(lib: Library): Promise<Library | null> {
     }
   }
   return changed ? { ...lib, entries } : null;
-}
-
-const HEAD = "SAMLE1.";
-const BYTES = Math.ceil(LAST / 4);
-
-export function toCode(count: (n: number) => number) {
-  const out = new Uint8Array(BYTES);
-  for (let n = 1; n <= LAST; n++) out[(n - 1) >> 2] |= Math.min(2, count(n)) << (((n - 1) & 3) * 2);
-  return HEAD + btoa(String.fromCharCode(...out)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export function fromCode(text: unknown): { has: Set<number>; spare: Set<number> } | null {
-  if (typeof text !== "string") return null;
-  const m = text.trim().match(/^SAMLE1\.([\w-]+)$/);
-  if (!m) return null;
-  let bytes: string;
-  try {
-    bytes = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
-  } catch {
-    return null;
-  }
-  if (bytes.length !== BYTES) return null;
-  const has = new Set<number>(), spare = new Set<number>();
-  for (let n = 1; n <= LAST; n++) {
-    const v = (bytes.charCodeAt((n - 1) >> 2) >> (((n - 1) & 3) * 2)) & 3;
-    if (v) has.add(n);
-    if (v > 1) spare.add(n);
-  }
-  return { has, spare };
 }

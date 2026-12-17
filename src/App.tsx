@@ -9,7 +9,9 @@ import { Toasts, type Toast } from "../eff1gy/src/components/Toasts";
 import { DEX, LAST, REGIONS, SKY, TYPE, num, pic, reel } from "./dex";
 import { host } from "./host";
 import { useMoving } from "./Moving";
-import { empty, fromCode, fromFile, fromLink, parse, put, refresh, toCode, type Entry, type Library } from "./library";
+import { empty, fromFile, fromLink, parse, put, refresh, type Entry, type Library } from "./library";
+import { Gone, friendsApi, newKey, packDex, readDex, type Mine, type Profile, type View } from "./friends";
+import { Avatar, Friends } from "./People";
 import { ribbon } from "./ribbon";
 import { everyone, find, makeStrip } from "./strip";
 import { waysTo, type Owned, type Source } from "./ways";
@@ -130,10 +132,104 @@ export function App() {
     const l = owned.get(n) ?? [];
     return shinies ? l.filter((h) => h.shiny).length : l.length;
   }, [owned, shinies]);
-  const pals = useMemo(() => lib.pals.flatMap((p) => { const c = fromCode(p.code); return c ? [{ name: p.name, ...c }] : []; }), [lib.pals]);
+  const [view, setView] = useState<View | null>(null);
+  const [vs, setVs] = useState<string | null>(null);
+  const key = lib.profile?.key ?? null;
+  const api = useMemo(() => (key ? friendsApi(key) : null), [key]);
+  const shown = view ?? lib.profile?.cache ?? null;
+  const pals = useMemo(() => (shown?.friends ?? []).map((p) => ({ name: p.name, ...readDex(p.dex) })), [shown]);
+  const rival = useMemo(() => {
+    const p = shown?.friends.find((f) => f.code === vs);
+    return p ? { p, dex: readDex(p.dex) } : null;
+  }, [shown, vs]);
+  const seen = useCallback((v: View) => {
+    setView(v);
+    const cur = latest.current;
+    if (cur.profile) keep({ ...cur, profile: { ...cur.profile, cache: v } }, true);
+  }, [keep]);
+  const pull = useCallback(async () => {
+    if (!api) return;
+    try {
+      seen(await api.me());
+    } catch (e) {
+      // a brand new one might not be on the server yet, only one that was there before can be gone
+      if (e instanceof Gone && latest.current.profile?.cache) {
+        const { profile, ...rest } = latest.current;
+        void profile;
+        keep(rest, true);
+        setView(null);
+      }
+    }
+  }, [api, seen, keep]);
+  useEffect(() => {
+    if (!ready) return;
+    void pull();
+    const t = setInterval(() => void pull(), 180_000);
+    let last = Date.now();
+    const focus = () => { if (Date.now() - last > 60_000) { last = Date.now(); void pull(); } };
+    window.addEventListener("focus", focus);
+    return () => { clearInterval(t); window.removeEventListener("focus", focus); };
+  }, [ready, pull]);
+  const [friendBusy, setFriendBusy] = useState(false);
+  const act = useCallback(async (what: () => Promise<unknown>, done?: string) => {
+    setFriendBusy(true);
+    try {
+      const out = await what();
+      if (out && typeof out === "object" && "me" in out) seen(out as View);
+      if (done) tell(done);
+      return true;
+    } catch (e) {
+      tell(say(e), true);
+      return false;
+    } finally {
+      setFriendBusy(false);
+    }
+  }, [seen, tell]);
+  const dexNow = useMemo(() => packDex((n) => owned.get(n)?.length ?? 0, (n) => !!owned.get(n)?.some((h) => h.shiny)), [owned]);
+  const sent = useRef("");
+  // whatever you catch shows up for your friends a few seconds later
+  useEffect(() => {
+    const me = view?.me;
+    if (!api || !me || me.dex === dexNow || sent.current === dexNow) return;
+    const t = setTimeout(() => {
+      sent.current = dexNow;
+      void api.save({ name: me.name, pic: me.pic, status: me.status, games: me.games, dex: dexNow }).then(seen, () => { sent.current = ""; });
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [api, view, dexNow, seen]);
+  const friendTools = {
+    key,
+    save: async (m: Mine) => {
+      let k = key;
+      if (!k) {
+        k = newKey();
+        keep({ ...latest.current, profile: { key: k } }, true);
+      }
+      return friendsApi(k).save({ ...m, dex: dexNow });
+    },
+    ask: (code: string) => api!.ask(code),
+    answer: (code: string, yes: boolean) => api!.answer(code, yes),
+    drop: (code: string) => { if (vs === code) setVs(null); return api!.drop(code); },
+    block: (code: string) => api!.block(code),
+    forget: async () => {
+      await api!.forget();
+      const { profile, ...rest } = latest.current;
+      void profile;
+      keep(rest, true);
+      setView(null);
+      setVs(null);
+    },
+    useKey: async (k: string) => {
+      const v = await friendsApi(k).me();
+      keep({ ...latest.current, profile: { key: k, cache: v } }, true);
+      setView(v);
+      return v;
+    },
+  };
+  const playing = useMemo(() => [...new Set([...lib.entries].sort((a, b) => b.seen.localeCompare(a.seen)).map((e) => e.read.id).filter(Boolean))], [lib.entries]);
   const tally = useMemo(() => REGIONS.map((r) => { let n = 0; for (let i = r.a; i <= r.b; i++) if (count(i)) n++; return n; }), [count]);
   const total = tally.reduce((a, b) => a + b, 0);
-  const order = useMemo(() => (missing ? everyone.filter((n) => !count(n)) : everyone), [missing, count]);
+  const order = useMemo(() => (missing ? everyone.filter((n) => !count(n) && (!rival || rival.dex.has.has(n))) : everyone), [missing, count, rival]);
 
   const d = DEX[picked]!;
   const have = count(picked) > 0;
@@ -190,13 +286,13 @@ export function App() {
 
   const box = useRef<HTMLDivElement>(null), ruler = useRef<HTMLDivElement>(null);
   const strip = useRef<ReturnType<typeof makeStrip>>(null);
-  const tools = useRef({ look: (_: number) => ({ own: 0, shiny: false }), pick: setPicked });
-  tools.current = { look: (n) => { const own = count(n); return { own, shiny: own > 0 && (shinies || (owned.get(n) ?? []).some((h) => h.shiny)) }; }, pick: setPicked };
+  const tools = useRef({ look: (_: number) => ({ own: 0, shiny: false, them: false }), pick: setPicked });
+  tools.current = { look: (n) => { const own = count(n); return { own, shiny: own > 0 && (shinies || (owned.get(n) ?? []).some((h) => h.shiny)), them: !!rival && !own && (shinies ? rival.dex.shiny : rival.dex.has).has(n) }; }, pick: setPicked };
   useEffect(() => {
     strip.current = makeStrip(box.current!, ruler.current!, { look: (n) => tools.current.look(n), pick: (n) => tools.current.pick(n), region: setRegion, still: isStill });
     return () => strip.current?.stop();
   }, []);
-  useEffect(() => strip.current?.set(order), [order, owned, shinies]);
+  useEffect(() => strip.current?.set(order), [order, owned, shinies, rival]);
   useEffect(() => strip.current?.pick(picked), [picked, order]);
 
   const add = async (make: () => Promise<Entry[]>) => {
@@ -250,6 +346,13 @@ export function App() {
 
       <header className="sm-corner">
         <p className="sm-total"><b>{total}</b> / {LAST}</p>
+        {rival && (
+          <div className="sm-vs">
+            <Avatar pic={rival.p.pic} size={30} />
+            <span><b>{rival.p.name}</b> {(shinies ? rival.dex.shiny : rival.dex.has).size}</span>
+            <button className="btn ghost icon sm" aria-label={`Stop comparing with ${rival.p.name}`} onClick={() => setVs(null)}><Icon name="x" size={13} /></button>
+          </div>
+        )}
         <div className="sm-tools">
           <label className="sm-search"><Icon name="search" size={14} />
             <input type="search" placeholder="Search" aria-label="Search by name or number" onChange={(e) => search(e.target.value)} onBlur={(e) => { e.target.value = ""; }}
@@ -264,7 +367,9 @@ export function App() {
             </button>
           )}
           <button title="Games" aria-label="Games" onClick={() => setOpen("games")}><Cart /></button>
-          <button title="Friends" aria-label="Friends" onClick={() => setOpen("friends")}><Icon name="user" size={17} /></button>
+          <button title="Friends" aria-label={shown?.waiting.length ? `Friends, ${shown.waiting.length} want to be friends` : "Friends"} onClick={() => setOpen("friends")}>
+            <Icon name="user" size={17} />{!!shown?.waiting.length && <i className="sm-dot" aria-hidden>{shown.waiting.length}</i>}
+          </button>
           <button title="Accessibility" aria-label="Accessibility" onClick={() => setOpen("access")}><Person /></button>
         </div>
       </header>
@@ -282,7 +387,11 @@ export function App() {
             <div className="sm-start">
               <button className="btn primary lg" onClick={() => setOpen("add")}><Icon name="plus" size={16} /> Add your saves</button>
             </div>
-          ) : have ? (
+          ) : null}
+          {rival && sources.length > 0 && (
+            <p className="sm-them"><Avatar pic={rival.p.pic} size={26} /> {rival.dex.has.has(picked) ? `${rival.p.name} has ${rival.dex.spare.has(picked) ? "a spare" : "one"}${rival.dex.shiny.has(picked) ? ", shiny" : ""}` : `${rival.p.name} doesn't have one`}</p>
+          )}
+          {!sources.length && ready ? null : have ? (
             <ul>{spots.map((g) => (
               <li key={g.key}>
                 <b>{g.game}{g.shiny && !shinies && <i aria-label="shiny"> ✦</i>}</b>
@@ -332,7 +441,7 @@ export function App() {
           </div>
         </Dialog>
       )}
-      {open === "friends" && <Friends lib={lib} mine={() => toCode((n) => owned.get(n)?.length ?? 0)} want={(has) => everyone.filter((n) => has.has(n) && !owned.has(n)).length} keep={(pals) => keep({ ...latest.current, pals }, true)} tell={tell} onClose={() => setOpen(null)} />}
+      {open === "friends" && <Friends view={shown} hasKey={!!key} busy={friendBusy} mineHave={new Set(owned.keys())} playing={playing} act={act} api={friendTools} compare={(p: Profile) => { const d = readDex(p.dex); setVs(p.code); setOpen(null); setMissing(true); const first = everyone.find((n) => !count(n) && d.has.has(n)); if (first) setPicked(first); }} onClose={() => setOpen(null)} />}
       {moving.box}
       {open === "access" && <AccessDialog onClose={() => setOpen(null)} />}
       {update && (
@@ -344,54 +453,6 @@ export function App() {
       )}
       <Toasts list={toast ? [toast] : []} onDrop={() => setToast(null)} />
     </div>
-  );
-}
-
-interface FriendsProps {
-  lib: Library;
-  mine: () => string;
-  want: (has: Set<number>) => number;
-  keep: (pals: Library["pals"]) => void;
-  tell: (text: string, err?: boolean) => void;
-  onClose: () => void;
-}
-
-function Friends({ lib, mine, want, keep, tell, onClose }: FriendsProps) {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const good = fromCode(code);
-  const add = () => {
-    const who = name.trim().slice(0, 24);
-    if (!good || !who) return;
-    keep([...lib.pals.filter((p) => p.name !== who), { name: who, code: code.trim() }]);
-    setName("");
-    setCode("");
-  };
-  return (
-    <Dialog title="Friends" onClose={onClose} wide>
-      <div className="sheet-body">
-        <ul className="sm-list">
-          {lib.pals.map((p) => {
-            const c = fromCode(p.code)!;
-            return (
-              <li key={p.name}>
-                <div><b>{p.name}</b><span>{plural(c.has.size, "species", "species")} · {want(c.has)} you're missing</span></div>
-                <button className="btn ghost icon sm" aria-label={`Remove ${p.name}`} onClick={() => keep(lib.pals.filter((x) => x !== p))}><Icon name="x" size={14} /></button>
-              </li>
-            );
-          })}
-        </ul>
-        <form className="sm-pal" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Friend's name" maxLength={24} />
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste their list" aria-label="Friend's list" aria-invalid={!!code && !good} spellCheck={false} />
-          <button className="btn" disabled={!good || !name.trim()}>Add</button>
-        </form>
-        {code && !good && <p className="sm-bad" role="alert">That isn't a Samle list</p>}
-      </div>
-      <footer>
-        <button className="btn primary" onClick={() => void navigator.clipboard.writeText(mine()).then(() => tell("Copied your list"), () => tell("Couldn't copy it", true))}><Icon name="copy" size={15} /> Copy my list</button>
-      </footer>
-    </Dialog>
   );
 }
 

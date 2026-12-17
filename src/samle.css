@@ -121,3 +121,50 @@
   .sm-sky { display: none; }
   .sm-mon.on, .sm-top button.on, .sm-tools button.on { outline: 3px solid Highlight; }
 }
+
+.sm-tools button { position: relative; }
+.sm-dot { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px; background: #ff5a63; color: #fff; font: 800 10px/15px var(--font); font-style: normal; text-shadow: none; }
+.sm-vs { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 6px 18px 0 0; font-size: 14px; }
+.sm-vs b { font-weight: 800; }
+.sm-face { image-rendering: pixelated; object-fit: contain; flex: none; }
+.sm-them { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 5px 12px 5px 6px; width: fit-content; border-radius: 99px; background: rgba(0, 0, 0, 0.3); font-size: 14px; font-weight: 700; }
+.sm-mon.them::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 8px #fff; }
+.sm-mon.them img { filter: brightness(0) invert(1) opacity(0.34); }
+
+.sm-friends h3 { margin: 4px 0 8px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.sm-me { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-3); }
+.sm-me > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sm-me b { font-size: 18px; font-weight: 800; }
+.sm-status, .sm-people span { color: var(--text-2); }
+.sm-code { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.sm-code strong { font: 700 15px ui-monospace, Consolas, monospace; letter-spacing: 0.06em; color: var(--text); }
+.sm-ask { display: flex; gap: 8px; }
+.sm-ask input, .sm-key input, .sm-name input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--well); color: var(--text); font: 600 14px ui-monospace, Consolas, monospace; letter-spacing: 0.05em; }
+.sm-name input { font: 600 14px var(--font); letter-spacing: 0; }
+.sm-ask .btn { height: 34px; }
+.sm-people { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.sm-people li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-3); }
+.sm-people li > div { flex: 1; min-width: 0; display: grid; }
+.sm-people b { font-size: 14.5px; font-weight: 700; }
+.sm-people small { color: var(--text-3); }
+.sm-key { display: flex; gap: 8px; flex-wrap: wrap; }
+.sm-key form { display: flex; gap: 8px; flex: 1; }
+.sm-keyshow { border-top: 1px solid var(--border); }
+.sm-keyshow p { margin: 0; color: var(--text-2); }
+.sm-keyshow code { font: 700 16px ui-monospace, Consolas, monospace; letter-spacing: 0.05em; user-select: all; }
+.sm-keyshow .actions { display: flex; gap: 8px; }
+.btn.danger { color: var(--bad); }
+.btn.danger:not(.ghost) { background: var(--bad); color: #fff; border-color: transparent; }
+.sm-edit fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.sm-edit legend { margin-bottom: 8px; font-weight: 700; color: var(--text-2); }
+.sm-edit legend small { font-weight: 500; color: var(--text-3); margin-left: 6px; }
+.sm-name { display: grid; gap: 6px; font-weight: 700; color: var(--text-2); }
+.sm-faces { display: grid; grid-template-columns: repeat(auto-fill, 56px); gap: 4px; max-height: 200px; overflow-y: auto; padding: 2px; }
+.sm-faces button { width: 56px; height: 56px; padding: 3px; border: 0; border-radius: 10px; background: var(--surface-3); }
+.sm-faces button img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.sm-faces button:hover { background: var(--border-2); }
+.sm-faces button.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.sm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sm-chips button { padding: 5px 11px; border: 1px solid var(--border-2); border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+.sm-chips button.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.sm-edit > footer { display: flex; }

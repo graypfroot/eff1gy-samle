@@ -8,32 +8,38 @@ import { LAST } from "../src/dex";
 const { makeFiles, readArca: bankFile } = createRequire(import.meta.url)("../electron/files.cjs");
 let lib: typeof import("../src/library");
 let collect: typeof import("../src/collect");
+let friends: typeof import("../src/friends");
 beforeAll(async () => {
   Object.assign(globalThis, { window: globalThis, localStorage: { getItem: () => null, setItem: () => {} } });
   lib = await import("../src/library");
   collect = await import("../src/collect");
+  friends = await import("../src/friends");
 });
 
-describe("friend lists", () => {
-  it("come out the way they went in", () => {
-    const code = lib.toCode((n) => (n % 5 === 0 ? 3 : n % 3 === 0 ? 1 : 0));
-    const c = lib.fromCode(` ${code}\n`)!;
-    expect(code.length).toBeLessThan(400);
+describe("friend codes and keys", () => {
+  it("dexes come out the way they went in", () => {
+    const d = friends.readDex(friends.packDex((n) => (n % 5 === 0 ? 3 : n % 3 === 0 ? 1 : 0), (n) => n % 7 === 0));
     for (let n = 1; n <= LAST; n++) {
-      expect(c.has.has(n)).toBe(n % 5 === 0 || n % 3 === 0);
-      expect(c.spare.has(n)).toBe(n % 5 === 0);
+      expect(d.has.has(n)).toBe(n % 5 === 0 || n % 3 === 0);
+      expect(d.spare.has(n)).toBe(n % 5 === 0);
+      expect(d.shiny.has(n)).toBe(n % 7 === 0);
     }
+    for (const bad of [null, "", "AAAA", "!!!"]) expect(friends.readDex(bad).has.size).toBe(0);
   });
-  it("turns down everything else", () => {
-    const code = lib.toCode(() => 1);
-    for (const bad of ["", "hi", "SAMLE1.", "SAMLE1.AAAA", code.slice(0, -4), `${code}AAAA`, code.replace("SAMLE1", "SAMLE2"), null, 4, {}]) expect(lib.fromCode(bad)).toBeNull();
+  it("keys and codes forgive typos", () => {
+    const k = friends.newKey();
+    expect(k).toMatch(/^([0-9A-HJKMNP-TV-Z]{4}-){5}[0-9A-HJKMNP-TV-Z]{4}$/);
+    expect(friends.cleanKey(k.toLowerCase().replace(/-/g, " "))).toBe(k);
+    expect(friends.cleanKey("short")).toBeNull();
+    expect(friends.cleanCode("ab cd-ef gh ij")).toBe("ABCDEFGH");
   });
 });
 
 describe("library", () => {
   it("starts over instead of crashing on a broken file", () => {
     for (const t of [null, "", "{", "[]", '{"v":2}', '{"v":1,"entries":4}']) expect(lib.parse(t)).toEqual(lib.empty());
-    expect(lib.parse('{"v":1,"entries":[null,{"key":"a"},{"key":"b","kind":"file","read":{"held":[]}}],"pals":[{"name":"x","code":"no"}]}').entries).toHaveLength(1);
+    expect(lib.parse('{"v":1,"entries":[null,{"key":"a"},{"key":"b","kind":"file","read":{"held":[]}}],"profile":{"key":"nope"}}')).toMatchObject({ entries: [{ key: "b" }] });
+    expect(lib.parse('{"v":1,"entries":[],"profile":{"key":"nope"}}').profile).toBeUndefined();
   });
 });
 

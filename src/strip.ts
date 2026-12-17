@@ -1,6 +1,6 @@
 import { DEX, LAST, REGIONS, num, tiny } from "./dex";
 
-export interface Look { own: number; shiny: boolean }
+export interface Look { own: number; shiny: boolean; them?: boolean }
 interface Opts { look: (n: number) => Look; pick: (n: number) => void; region: (i: number) => void; still: () => boolean }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => {
@@ -44,12 +44,12 @@ export function makeStrip(box: HTMLElement, ruler: HTMLElement, opts: Opts) {
     return least > 30 ? 30 : Math.max(least, Math.min(30, v));
   };
   const dress = (c: HTMLButtonElement, n: number) => {
-    const { own, shiny } = opts.look(n);
+    const { own, shiny, them } = opts.look(n);
     const on = n === picked;
-    c.className = `sm-mon${own ? " own" : ""}${shiny ? " foil" : ""}${on ? " on" : ""}`;
+    c.className = `sm-mon${own ? " own" : ""}${shiny ? " foil" : ""}${them ? " them" : ""}${on ? " on" : ""}`;
     c.tabIndex = on ? 0 : -1;
     c.setAttribute("aria-selected", String(on));
-    c.setAttribute("aria-label", `${DEX[n]!.n}, ${own ? (own > 1 ? `have ${own}` : "have it") : "missing"}${shiny ? ", shiny" : ""}`);
+    c.setAttribute("aria-label", `${DEX[n]!.n}, ${own ? (own > 1 ? `have ${own}` : "have it") : "missing"}${shiny ? ", shiny" : ""}${them ? ", your friend has it" : ""}`);
     const img = c.firstChild as HTMLImageElement;
     const src = tiny(n, shiny);
     if (img.getAttribute("src") !== src) img.src = src;

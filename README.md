@@ -26,12 +26,21 @@ windows and linux update themselves, samle shows a restart button when a new one
 - for everything you're missing it tells you how to get it. evolve the haunter you left in x, catch it in wayward cave, breed the one you have, or which game it's in if you don't own one that has it
 - play a bit, come back, and it already knows what's new
 - shinies only, missing only, and search
-- swap lists with a friend and it tells you when they've got a spare
+- friends. make a profile, pick a trainer, add people with their 8 character code and compare dexes
 - it can only read. there's no code in here that writes to a save
 
 the first time you open it, samle asks if you want the [animated sprites](https://github.com/graypfroot/eff1gy-samle-animations). that's about 520 mb, it restarts once they're in, and after that it never needs to get them again. say no and you get still pictures, the button to get them later is in the top right.
 
-## keys
+## friends
+
+make a profile and you get an 8 character code. give it to a friend, they type it in, you accept, and from then on you can see each other's dex, what they're up to and which games they're playing. hit compare and samle shows just the ones they have and you don't.
+
+- your name is the only thing you type. it gets checked for slurs and the like. pictures, what you're up to and games are all picked from a list
+- nobody sees anything until you accept them. there's no search and no public list, only people you said yes to
+- block someone and they can't ask again, and they don't find out
+- delete my profile takes everything about you off the server at once
+- the server is arca's. it keeps your name, picture, what you picked, your dex (how many of each and which are shiny, nothing else from your saves) and who your friends are. no email, no password, the profile key stays on your pc
+
 
 arrows walk around, page up and page down go to the next region, home and end go to the ends. ctrl + and - zoom, ctrl 0 puts it back.
 
@@ -54,6 +63,6 @@ in the browser you get still pictures unless you run `node scripts/fetch-hd.mjs`
 
 ## credits
 
-the pictures and animations are from pokémon home, © nintendo, creatures and game freak, by way of [pokeapi](https://github.com/PokeAPI/sprites) and [wikidex](https://www.wikidex.net). evolutions are from [@pkmn/dex](https://github.com/pkmn/ps), and the gen 1 and 2 places are out of [pret](https://github.com/pret)'s disassemblies. she's from bob's burgers, © fox. fan project, nothing here is for sale.
+the pictures and animations are from pokémon home, © nintendo, creatures and game freak, by way of [pokeapi](https://github.com/PokeAPI/sprites) and [wikidex](https://www.wikidex.net). evolutions are from [@pkmn/dex](https://github.com/pkmn/ps), and the gen 1 and 2 places are out of [pret](https://github.com/pret)'s disassemblies. the trainer pictures are the games' own sprites, by way of [pokémon showdown](https://play.pokemonshowdown.com/sprites/trainers/). she's from bob's burgers, © fox. fan project, nothing here is for sale.
 
 gpl-3.0, same as eff1gy.
