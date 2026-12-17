@@ -10,6 +10,13 @@ interface Bridge {
   openSaves(): Promise<Opened[]>;
   fresh(path: string, stamp: string): Promise<Opened | null | "gone">;
   arca(stamp: string): Promise<{ text: string; stamp: string } | null>;
+  moving: {
+    state(): Promise<{ bytes: number; have: number; busy: boolean }>;
+    get(): Promise<boolean>;
+    stop(): Promise<void>;
+    onStep(fn: (part: number) => void): () => void;
+  };
+  restart(): Promise<void>;
   onUpdate(fn: (info: { version: string; mac?: boolean }) => void): void;
   installUpdate(): Promise<void>;
 }
@@ -40,6 +47,8 @@ export const host = {
   arca: async (stamp: string) => (bridge ? bridge.arca(stamp) : null),
   consoles: !!desktop?.linkGet,
   linkGet: (t: LinkTarget) => links.get(t),
+  moving: bridge?.moving,
+  restart: () => bridge?.restart(),
   onUpdate: (fn: (info: { version: string; mac?: boolean }) => void) => bridge?.onUpdate(fn),
   installUpdate: () => bridge?.installUpdate(),
 };

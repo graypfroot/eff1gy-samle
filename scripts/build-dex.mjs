@@ -30,7 +30,7 @@ const how = (s) => {
 const out = [null];
 for (let n = 1; n <= MAX; n++) {
   const s = base.get(n);
-  const row = { n: s.baseSpecies, t: s.types };
+  const row = { n: s.baseSpecies.replace(/-F$/, "♀").replace(/-M$/, "♂"), t: s.types };
   if (s.prevo) {
     const p = Dex.species.get(s.prevo);
     row.from = p.num;

@@ -8,6 +8,7 @@ import { Icon } from "../eff1gy/src/components/Icon";
 import { Toasts, type Toast } from "../eff1gy/src/components/Toasts";
 import { DEX, LAST, REGIONS, SKY, TYPE, num, pic, reel } from "./dex";
 import { host } from "./host";
+import { useMoving } from "./Moving";
 import { empty, fromCode, fromFile, fromLink, parse, put, refresh, toCode, type Entry, type Library } from "./library";
 import { ribbon } from "./ribbon";
 import { everyone, find, makeStrip } from "./strip";
@@ -112,6 +113,8 @@ export function App() {
     host.onUpdate(setUpdate);
     return () => window.removeEventListener("focus", focus);
   }, [look]);
+
+  const moving = useMoving(ready, !!lib.askedMoving, useCallback(() => { if (!latest.current.askedMoving) keep({ ...latest.current, askedMoving: true }, true); }, [keep]));
 
   const sources = useMemo(() => lib.entries.map(sourceOf), [lib]);
   const owned = useMemo(() => {
@@ -232,7 +235,7 @@ export function App() {
   };
 
   return (
-    <div className="sm-app" onWheel={(e) => { if (!open && !(e.target as HTMLElement).closest(".sm-strip, .sm-side")) strip.current?.wheel(e.nativeEvent); }}>
+    <div className="sm-app" onWheel={(e) => { if (!open && !moving.box && !(e.target as HTMLElement).closest(".sm-strip, .sm-side")) strip.current?.wheel(e.nativeEvent); }}>
       <canvas ref={sky} className="sm-sky" aria-hidden />
       <div className="sm-dim" aria-hidden />
 
@@ -254,6 +257,12 @@ export function App() {
           </label>
           <button className={shinies ? "on" : ""} aria-pressed={shinies} title="Shinies" aria-label="Only count shinies" onClick={() => setShinies(!shinies)}><Icon name="sparkle" size={17} /></button>
           <button className={missing ? "on" : ""} aria-pressed={missing} title="Missing" aria-label="Only show missing" onClick={() => setMissing(!missing)}><Ghost /></button>
+          {moving.missing && (
+            <button className={moving.part === null ? "" : "sm-part"} title="Animated sprites" onClick={moving.show}
+              aria-label={moving.part === null ? "Download animated sprites" : `Animated sprites, ${Math.floor(moving.part * 100)}% downloaded`}>
+              {moving.part === null ? <Down /> : `${Math.floor(moving.part * 100)}%`}
+            </button>
+          )}
           <button title="Games" aria-label="Games" onClick={() => setOpen("games")}><Cart /></button>
           <button title="Friends" aria-label="Friends" onClick={() => setOpen("friends")}><Icon name="user" size={17} /></button>
           <button title="Accessibility" aria-label="Accessibility" onClick={() => setOpen("access")}><Person /></button>
@@ -324,6 +333,7 @@ export function App() {
         </Dialog>
       )}
       {open === "friends" && <Friends lib={lib} mine={() => toCode((n) => owned.get(n)?.length ?? 0)} want={(has) => everyone.filter((n) => has.has(n) && !owned.has(n)).length} keep={(pals) => keep({ ...latest.current, pals }, true)} tell={tell} onClose={() => setOpen(null)} />}
+      {moving.box}
       {open === "access" && <AccessDialog onClose={() => setOpen(null)} />}
       {update && (
         <div className="sm-update" role="status">
@@ -386,6 +396,7 @@ function Friends({ lib, mine, want, keep, tell, onClose }: FriendsProps) {
 }
 
 const svg = (d: React.ReactNode) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
+const Down = () => svg(<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14" />);
 const Cart = () => svg(<><path d="M5 3.5h14v15l-2 2H7l-2-2z" /><path d="M8.5 7.5h7v5.5h-7zM9.5 17h5" /></>);
 const Ghost = () => svg(<><path d="M5 20V11a7 7 0 0114 0v9l-2.3-1.8L14.3 20 12 18.2 9.7 20l-2.4-1.8z" /><path d="M9.5 11v.1M14.5 11v.1" /></>);
 const Person = () => svg(<><circle cx="12" cy="4.6" r="1.6" /><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M8.5 20.5l3.5-6 3.5 6" /></>);

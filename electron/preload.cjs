@@ -24,6 +24,17 @@ contextBridge.exposeInMainWorld("samle", {
   openSaves: () => ipcRenderer.invoke("save:open"),
   fresh: (file, stamp) => ipcRenderer.invoke("save:fresh", file, stamp),
   arca: (stamp) => ipcRenderer.invoke("arca:read", stamp),
+  moving: {
+    state: () => ipcRenderer.invoke("moving:state"),
+    get: () => ipcRenderer.invoke("moving:get"),
+    stop: () => ipcRenderer.invoke("moving:stop"),
+    onStep: (fn) => {
+      const heard = (_e, part) => fn(part);
+      ipcRenderer.on("moving:step", heard);
+      return () => ipcRenderer.removeListener("moving:step", heard);
+    },
+  },
+  restart: () => ipcRenderer.invoke("app:restart"),
   onUpdate: (fn) => ipcRenderer.on("update", (_e, info) => fn(info)),
   installUpdate: () => ipcRenderer.invoke("update:install"),
 });

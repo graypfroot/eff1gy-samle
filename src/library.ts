@@ -15,7 +15,7 @@ export interface Entry {
   gone?: boolean;
 }
 export interface Pal { name: string; code: string }
-export interface Library { v: 1; entries: Entry[]; pals: Pal[]; noArca?: boolean }
+export interface Library { v: 1; entries: Entry[]; pals: Pal[]; noArca?: boolean; askedMoving?: boolean }
 
 export const empty = (): Library => ({ v: 1, entries: [], pals: [] });
 
@@ -29,6 +29,7 @@ export function parse(text: string | null): Library {
       entries: raw.entries.filter((e) => e && typeof e.key === "string" && ["file", "link", "arca"].includes(e.kind) && Array.isArray(e.read?.held)),
       pals: (Array.isArray(raw.pals) ? raw.pals : []).filter((p) => typeof p?.name === "string" && !!fromCode(p.code)),
       ...(raw.noArca ? { noArca: true } : {}),
+      ...(raw.askedMoving ? { askedMoving: true } : {}),
     };
   } catch {
     return empty();

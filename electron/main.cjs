@@ -1,7 +1,8 @@
-const { app, BrowserWindow, dialog, ipcMain, net, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { makeFiles, readArca, writeSafe } = require("./files.cjs");
+const { parse, makeMoving, answer } = require("./moving.cjs");
 const link = require("../eff1gy/electron/link.cjs");
 const { answerInstalls } = require("../eff1gy/electron/install.cjs");
 const { findSaves } = require("../eff1gy/electron/emulators.cjs");
@@ -9,10 +10,14 @@ const { findSaves } = require("../eff1gy/electron/emulators.cjs");
 const DEV = process.argv.includes("--dev");
 let win = null;
 let files = null;
+let moving = null;
 const folders = new Set();
 const home = () => app.getPath("userData");
 const filesOf = () => (files ??= makeFiles(home()));
+const movingOf = () => (moving ??= makeMoving({ dir: path.join(home(), "animations"), list: require("./animations.json"), get: (url, init) => net.fetch(url, init), local: DEV && !process.env.SAMLE_FRESH ? path.join(__dirname, "..", "moving") : null }));
 const library = () => path.join(home(), "library.json");
+
+protocol.registerSchemesAsPrivileged([{ scheme: "samle", privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
 
 ipcMain.handle("lib:load", () => (fs.existsSync(library()) ? fs.readFileSync(library(), "utf8") : null));
 ipcMain.handle("lib:store", (_e, text) => {
@@ -57,6 +62,25 @@ ipcMain.handle("link:find", (_e, hosts) => link.find({ hosts: Array.isArray(host
 answerInstalls(ipcMain, net);
 ipcMain.handle("link:list", (_e, host, port, code) => link.list(String(host), Number(port), String(code ?? "")));
 ipcMain.handle("link:get", async (_e, host, port, id, media, code) => new Uint8Array(await link.get(String(host), Number(port), String(id), Number(media), String(code ?? ""))));
+
+ipcMain.handle("moving:state", () => movingOf().state());
+ipcMain.handle("moving:stop", () => movingOf().stop());
+ipcMain.handle("moving:get", async () => {
+  let said = 0;
+  const done = await movingOf().download((have, bytes) => {
+    if (Date.now() - said < 150 && have < bytes) return;
+    said = Date.now();
+    if (win && !win.isDestroyed()) {
+      win.webContents.send("moving:step", have / bytes);
+      win.setProgressBar(have / bytes);
+    }
+  }).finally(() => win && !win.isDestroyed() && win.setProgressBar(-1));
+  return done;
+});
+ipcMain.handle("app:restart", () => {
+  app.relaunch(process.env.APPIMAGE ? { execPath: process.env.APPIMAGE, args: process.argv.slice(1) } : undefined);
+  app.quit();
+});
 
 let updater = null;
 let ready = null;
@@ -113,6 +137,11 @@ if (!app.requestSingleInstanceLock()) {
     win.focus();
   });
   app.whenReady().then(() => {
+    protocol.handle("samle", (req) => {
+      const what = parse(req.url);
+      const data = what && movingOf().read(what);
+      return data ? answer(data, req.headers.get("range")) : new Response(null, { status: 404 });
+    });
     open();
     setupUpdater();
   });

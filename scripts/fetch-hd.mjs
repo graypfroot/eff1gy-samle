@@ -37,10 +37,10 @@ const sets = [
 const want = (process.argv[2] ?? "1-1025").split(",").flatMap((r) => { const [a, b] = r.split("-").map(Number); return Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i); });
 const queue = [], missing = [];
 for (const [dir, all] of sets) {
-  await mkdir(join(root, "public", "moving", "hd", dir), { recursive: true });
+  await mkdir(join(root, "moving", dir), { recursive: true });
   for (const n of want) {
     const url = all.get(THERE[n] ?? plain(dex[n].n));
-    if (url) queue.push({ url, file: join(root, "public", "moving", "hd", dir, `${n}.webm`) });
+    if (url) queue.push({ url, file: join(root, "moving", dir, `${n}.webm`) });
     else missing.push(`${dir} ${n} ${dex[n].n}`);
   }
 }

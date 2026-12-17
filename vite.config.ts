@@ -1,29 +1,36 @@
 import react from "@vitejs/plugin-react";
-import { cpSync, createReadStream, existsSync } from "node:fs";
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-const items = join(import.meta.dirname, "eff1gy", "public", "items");
+const here = import.meta.dirname;
+const sprites = join(here, "eff1gy", "public", "sprites");
 
-const borrowItems = (): Plugin => ({
-  name: "items",
+const borrow = (): Plugin => ({
+  name: "borrow",
   configureServer(server) {
-    server.middlewares.use("/items", (req, res, next) => {
-      const file = join(items, decodeURIComponent((req.url ?? "").split("?")[0]).replace(/[^\w.-]/g, ""));
-      if (!file.endsWith(".png") || !existsSync(file)) return next();
-      res.setHeader("content-type", "image/png");
-      createReadStream(file).pipe(res);
-    });
+    for (const [at, dir, type] of [["/sprites", sprites, "image/png"], ["/moving", join(here, "moving"), "video/webm"]] as const) {
+      server.middlewares.use(at, (req, res, next) => {
+        const name = (req.url ?? "").split("?")[0];
+        const file = join(dir, name);
+        if (!/^(\/\w+)?\/\w+\.(png|webm)$/.test(name) || !existsSync(file)) return next();
+        res.setHeader("content-type", type);
+        createReadStream(file).pipe(res);
+      });
+    }
   },
   writeBundle(o) {
-    cpSync(items, join(o.dir!, "items"), { recursive: true });
+    const to = join(o.dir!, "sprites");
+    mkdirSync(to, { recursive: true });
+    for (const f of readdirSync(sprites)) if (f.endsWith(".png")) copyFileSync(join(sprites, f), join(to, f));
+    copyFileSync(join(here, "eff1gy", "public", "font-licenses.txt"), join(o.dir!, "font-licenses.txt"));
   },
 });
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), borrowItems()],
+  plugins: [react(), borrow()],
   server: { port: 5194, strictPort: true, fs: { allow: ["."] } },
   build: { chunkSizeWarningLimit: 4000 },
   test: { environment: "node", include: ["tests/**/*.test.ts"] },

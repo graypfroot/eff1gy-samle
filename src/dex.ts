@@ -50,4 +50,5 @@ export function before(n: number): number[] {
 export const num = (n: number) => String(n).padStart(4, "0");
 export const pic = (n: number, shiny: boolean) => `art/${shiny ? "s/" : ""}${n}.webp`;
 export const tiny = (n: number, shiny: boolean) => `art/t/${shiny ? "s/" : ""}${n}.webp`;
-export const reel = (n: number, shiny: boolean) => `moving/hd/${shiny ? "s" : "n"}/${n}.webm`;
+const HERE = typeof window !== "undefined" && "samle" in window ? "samle://moving" : "moving";
+export const reel = (n: number, shiny: boolean) => `${HERE}/${shiny ? "s" : "n"}/${n}.webm`;

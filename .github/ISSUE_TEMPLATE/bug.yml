@@ -1,0 +1,40 @@
+name: Something's wrong
+description: Samle broke, or told you something that isn't true
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what Samle did instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: What's it about?
+      options:
+        - It says the wrong way to get a Pokémon
+        - A Pokémon I have shows as missing
+        - A save won't open
+        - Something else
+  - type: input
+    id: game
+    attributes:
+      label: Game and Pokémon
+      placeholder: Platinum, Gible
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where are you running it?
+      options:
+        - Windows
+        - Mac
+        - Linux
+  - type: input
+    id: version
+    attributes:
+      label: Samle version
+  - type: markdown
+    attributes:
+      value: If it's about a specific save, attaching the save file (zip it first) makes it way easier to fix.
