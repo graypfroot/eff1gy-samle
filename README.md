@@ -40,6 +40,7 @@ make a profile and you get an 8 character code. give it to a friend, they type i
 - block someone and they can't ask again, and they don't find out
 - delete my profile takes everything about you off the server at once
 - the server is arca's. it keeps your name, picture, what you picked, your dex (how many of each and which are shiny, nothing else from your saves) and who your friends are. no email, no password, the profile key stays on your pc
+- besides that the server only keeps daily totals, like how many profiles and friend requests there were that day
 
 
 arrows walk around, page up and page down go to the next region, home and end go to the ends. ctrl + and - zoom, ctrl 0 puts it back.
