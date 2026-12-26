@@ -410,7 +410,7 @@ export function App() {
           ) : (
             <ul>
               {shinies && (owned.get(picked)?.length ?? 0) > 0 && <li><b>No shiny yet</b><span>You have {plural(owned.get(picked)!.length, "normal one")}</span></li>}
-              {!(shinies && owned.get(picked)?.length) && ways.map((w, i) => <li key={i} className={`way ${w.kind}`}><b>{w.title}</b><span>{w.detail}</span></li>)}
+              {!(shinies && owned.get(picked)?.length) && ways.map((w, i) => <li key={i} className={`way ${w.kind}`}><b>{w.title}</b>{w.detail && <span>{w.detail}</span>}</li>)}
             </ul>
           )}
         </section>
@@ -463,7 +463,7 @@ export function App() {
       {about && (
         <AppAbout name="Eff1gy Samle" logo={logo} version={version} status={update} repo="eff1gy-samle" onClose={() => setAbout(false)}
           onCheck={() => void host.checkUpdates().then(setUpdate)} onInstall={() => void host.installUpdate()}>
-          <p>Your whole living dex. Bob's Burgers is © Fox.</p>
+          <p>Bob's Burgers is © Fox.</p>
         </AppAbout>
       )}
       <Toasts list={toast ? [toast] : []} onDrop={() => setToast(null)} />

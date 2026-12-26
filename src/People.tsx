@@ -51,14 +51,14 @@ export function Friends({ view, hasKey, busy, mineHave, playing, act, api, compa
         {!view && (
           <footer className="sm-key">
             {moving ? (
-              <form onSubmit={(e) => { e.preventDefault(); const k = cleanKey(typedKey); if (k) void act(() => api.useKey(k), "Welcome back"); }}>
+              <form onSubmit={(e) => { e.preventDefault(); const k = cleanKey(typedKey); if (k) void act(() => api.useKey(k), "Signed in"); }}>
                 <input value={typedKey} onChange={(e) => setTypedKey(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Profile key" spellCheck={false} />
                 <button className="btn" disabled={!cleanKey(typedKey) || busy}>Use it</button>
               </form>
-            ) : <button className="btn ghost" onClick={() => setMoving(true)}>I have a profile on another PC</button>}
+            ) : <button className="btn ghost" onClick={() => setMoving(true)}>Use a profile from another PC</button>}
           </footer>
         )}
-        {view === null && hasKey && <p className="sm-none">Couldn't reach the server, your friends show up once it's back.</p>}
+        {view === null && hasKey && <p className="sm-none">Couldn't reach the server</p>}
       </Dialog>
     );
   }
@@ -90,19 +90,19 @@ export function Friends({ view, hasKey, busy, mineHave, playing, act, api, compa
         </section>
 
         <form className="sm-ask" onSubmit={(e) => { e.preventDefault(); ask(); }}>
-          <input value={code} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="Their 8 character code" aria-label="Friend's code" spellCheck={false} maxLength={9} />
+          <input value={code} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="Friend code" aria-label="Friend's code" spellCheck={false} maxLength={9} />
           <button className="btn primary" disabled={cleanCode(code).length !== 8 || busy}><Icon name="plus" size={15} /> Add a friend</button>
         </form>
 
         {view.waiting.length > 0 && (
           <section>
-            <h3>Want to be friends</h3>
+            <h3>Requests</h3>
             <ul className="sm-people">
               {view.waiting.map((p) => (
                 <li key={p.code}>
                   <Avatar pic={p.pic} />
                   <div><b>{p.name}</b><span>{pretty(p.code)}</span></div>
-                  <button className="btn sm primary" disabled={busy} onClick={() => void act(() => api.answer(p.code, true), `You and ${p.name} are friends`)}>Accept</button>
+                  <button className="btn sm primary" disabled={busy} onClick={() => void act(() => api.answer(p.code, true), `Added ${p.name}`)}>Accept</button>
                   <button className="btn sm" disabled={busy} onClick={() => void act(() => api.answer(p.code, false))}>Ignore</button>
                   <button className="btn ghost sm" disabled={busy} onClick={() => void act(() => api.block(p.code), "Blocked")}>Block</button>
                 </li>
@@ -113,7 +113,7 @@ export function Friends({ view, hasKey, busy, mineHave, playing, act, api, compa
 
         <section>
           <h3>Friends</h3>
-          {!view.friends.length && <p className="sm-none">Nobody yet. Send someone your code, or type theirs above.</p>}
+          {!view.friends.length && <p className="sm-none">No friends yet</p>}
           <ul className="sm-people">
             {view.friends.map((p) => {
               const t = theirs(p);
@@ -141,16 +141,16 @@ export function Friends({ view, hasKey, busy, mineHave, playing, act, api, compa
       </footer>
       {moving && api.key && (
         <div className="sheet-body sm-keyshow">
-          <p>Type this key into Samle on the other PC. Anyone with it can use your profile, so don't post it.</p>
+          <p>Anyone with this key can use your profile.</p>
           <code>{api.key}</code>
           <button className="btn sm" onClick={() => void navigator.clipboard.writeText(api.key!).then(() => act(async () => {}, "Copied"))}><Icon name="copy" size={14} /> Copy</button>
         </div>
       )}
       {leaving && (
         <div className="sheet-body sm-keyshow" role="alertdialog" aria-label="Delete your profile">
-          <p>This takes your name, picture, friends and dex off the server. Your friends won't see you anymore. Your saves aren't touched.</p>
+          <p>Delete your profile from the server? Your saves aren't touched.</p>
           <div className="actions">
-            <button className="btn danger" disabled={busy} onClick={() => void act(() => api.forget(), "Your profile is gone").then((ok) => ok && onClose())}>Delete it</button>
+            <button className="btn danger" disabled={busy} onClick={() => void act(() => api.forget(), "Profile deleted").then((ok) => ok && onClose())}>Delete it</button>
             <button className="btn" onClick={() => setLeaving(false)}>Cancel</button>
           </div>
         </div>
@@ -186,11 +186,11 @@ function Editor({ start, busy, onSave }: { start: Mine; busy: boolean; onSave: (
         </div>
       </fieldset>
       <fieldset>
-        <legend>What you're up to <small>up to 3</small></legend>
+        <legend>Status <small>up to 3</small></legend>
         <div className="sm-chips">{STATUS.map((s, i) => <button type="button" key={s} aria-pressed={m.status.includes(i)} className={m.status.includes(i) ? "on" : ""} onClick={() => setM({ ...m, status: toggle(m.status, i, 3) })}>{s}</button>)}</div>
       </fieldset>
       <fieldset>
-        <legend>Playing right now <small>up to 8</small></legend>
+        <legend>Playing <small>up to 8</small></legend>
         <div className="sm-chips">{SHOWN.map((id) => <button type="button" key={id} aria-pressed={m.games.includes(id)} className={m.games.includes(id) ? "on" : ""} onClick={() => setM({ ...m, games: toggle(m.games, id, 8) })}>{gameName(id)}</button>)}</div>
       </fieldset>
       <footer><button className="btn primary" disabled={!ok || busy}>Save</button></footer>

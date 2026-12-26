@@ -1,4 +1,5 @@
-const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell, systemPreferences } = require("electron");
+
 const fs = require("node:fs");
 const path = require("node:path");
 const { makeFiles, readArca, writeSafe } = require("./files.cjs");
@@ -19,6 +20,12 @@ const movingOf = () => (moving ??= makeMoving({ dir: path.join(home(), "animatio
 const library = () => path.join(home(), "library.json");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "samle", privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }]);
+
+const accent = () => {
+  try { return systemPreferences.getAccentColor(); } catch { return ""; }
+};
+ipcMain.handle("accent", accent);
+systemPreferences.on("accent-color-changed", () => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send("accent", accent())));
 
 ipcMain.handle("lib:load", () => (fs.existsSync(library()) ? fs.readFileSync(library(), "utf8") : null));
 ipcMain.handle("lib:store", (_e, text) => {

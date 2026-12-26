@@ -49,7 +49,6 @@ const breeds = (n: number) => DEX[n]!.k !== "l" && DEX[n]!.k !== "m" && n !== 13
 const first = (n: number) => before(n).at(-1) ?? n;
 
 export function waysTo(n: number, owned: Owned[], sources: Source[], friends: Friend[] = []): Way[] {
-  const name = DEX[n]!.n;
   const out: (Way & { rank: number })[] = [];
   const mine = [...new Map(sources.filter((s) => s.gameId).map((s) => [s.gameId, s])).values()];
 
@@ -74,7 +73,7 @@ export function waysTo(n: number, owned: Owned[], sources: Source[], friends: Fr
   for (const { s, p } of spots) {
     if (seen.has(s.gameId) || seen.size >= 2) continue;
     seen.add(s.gameId);
-    out.push({ kind: "catch", rank: 2 + seen.size * 0.1, title: p.name === "Gift" ? "It's a gift" : p.name === "Roaming" ? "It roams around" : p.name, detail: at(s.game, p) });
+    out.push({ kind: "catch", rank: 2 + seen.size * 0.1, title: p.name, detail: at(s.game, p) });
   }
 
   if (breeds(n)) {
@@ -98,12 +97,12 @@ export function waysTo(n: number, owned: Owned[], sources: Source[], friends: Fr
     }
   }
 
-  for (const f of friends) if (f.has.has(n)) out.push({ kind: "friend", rank: f.spare.has(n) ? 1.5 : 5, title: f.spare.has(n) ? `${f.name} has a spare` : `${f.name} has one`, detail: "Trade with them in Eff1gy Bytte" });
+  for (const f of friends) if (f.has.has(n)) out.push({ kind: "friend", rank: f.spare.has(n) ? 1.5 : 5, title: f.spare.has(n) ? `${f.name} has a spare` : `${f.name} has one`, detail: "" });
 
   if (!out.some((w) => w.kind === "evolve" || w.kind === "catch" || w.kind === "breed")) {
     const there = GAMES.filter((g) => placesIn(g.id, n).length || line.some((p) => inGame(g.id, n) && placesIn(g.id, p).length)).reverse();
     if (there.length) out.push({ kind: "elsewhere", rank: 8, title: "Not in your games", detail: list(there.slice(0, 5).map((g) => g.label), there.length - 5) });
-    else out.push({ kind: "event", rank: 9, title: "Event only", detail: `${name} was only ever handed out` });
+    else out.push({ kind: "event", rank: 9, title: "Event only", detail: "" });
   }
   return out.sort((a, b) => a.rank - b.rank).slice(0, 4).map(({ rank, ...w }) => (void rank, w));
 }

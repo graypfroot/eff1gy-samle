@@ -10,6 +10,11 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => {
 };
 
 export function makeStrip(box: HTMLElement, ruler: HTMLElement, opts: Opts) {
+  const shine = () => {
+    const m = /#([0-9a-f]{6})/i.exec(getComputedStyle(ruler).getPropertyValue("--accent"));
+    const n = m ? parseInt(m[1], 16) : 0xffffff;
+    return `rgb(${[16, 8, 0].map((s) => Math.round(((n >> s) & 255) * 0.4 + 153)).join(",")})`;
+  };
   const lane = el("div", "sm-lane");
   const ticks = el("canvas", ""), view = el("div", "sm-view");
   box.append(lane);
@@ -105,10 +110,10 @@ export function makeStrip(box: HTMLElement, ruler: HTMLElement, opts: Opts) {
     const w = (ticks.width = Math.round(ruler.clientWidth * k)), h = (ticks.height = Math.round(ruler.clientHeight * k));
     const g = ticks.getContext("2d")!;
     g.clearRect(0, 0, w, h);
-    const cw = w / (wide / cell), ch = h / rows;
+    const cw = w / (wide / cell), ch = h / rows, lit = shine();
     for (const [n, s] of spots) {
       const { own, shiny } = opts.look(n);
-      g.fillStyle = shiny ? "#ffe28a" : own ? "rgba(255,255,255,.92)" : "rgba(255,255,255,.2)";
+      g.fillStyle = shiny ? lit : own ? "rgba(255,255,255,.92)" : "rgba(255,255,255,.2)";
       g.fillRect(s.col * cw, s.row * ch, Math.max(1, cw * 0.72), Math.max(1, ch * 0.7));
     }
   };

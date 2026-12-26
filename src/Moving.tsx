@@ -48,14 +48,14 @@ export function useMoving(ready: boolean, asked: boolean, setAsked: () => void) 
           <progress value={part} max={1} aria-label="Downloaded" />
           <p>{mb(part * all)} of {mb(all)}</p>
           <div className="actions">
-            <button className="btn primary" onClick={() => setOpen(false)}>Keep going in the background</button>
+            <button className="btn primary" onClick={() => setOpen(false)}>Hide</button>
             <button className="btn" onClick={() => { void host.moving!.stop(); setOpen(false); }}>Stop</button>
           </div>
         </>
       ) : (
         <>
           <h2>Download animated sprites from repo?</h2>
-          {error ? <p className="sm-bad" role="alert">{error}</p> : <p>{mb(all)}. Samle restarts when they're in.</p>}
+          {error ? <p className="sm-bad" role="alert">{error}</p> : <p>{mb(all)}, Samle restarts after</p>}
           <div className="actions">
             <button className="btn primary" onClick={() => void start()}>{error ? "Try again" : "Download"}</button>
             <button className="btn" onClick={close}>Not now</button>
